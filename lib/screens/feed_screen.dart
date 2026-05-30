@@ -147,7 +147,7 @@ class _FailureCardState extends State<FailureCard> {
       case "IMPOSTER SYNDROME": return const Color(0xFF0052FF);
       case "GIT TANGLE": return const Color(0xFFFFB000);
       case "GENERAL MESS": return const Color(0xFFFF5722);
-      case "BURNOUT & BRAIN-FADE": return const Color(0xFF7B7B7B);
+      case "BURNOUT": return const Color(0xFF7B7B7B);
       case "CLIENT CHAOS": return const Color(0xFFE0FA00);
       case "STARTUP BURIAL": return const Color(0xFF1A1A1A);
       default: return Colors.white.withOpacity(0.6);

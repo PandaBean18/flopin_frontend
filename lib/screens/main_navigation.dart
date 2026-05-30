@@ -1,3 +1,4 @@
+import 'package:flopin_app/screens/confess_screen.dart';
 import 'package:flutter/material.dart';
 import 'feed_screen.dart';
 import '../theme.dart';
@@ -101,7 +102,7 @@ class _MainLayoutNavigationState extends State<MainLayoutNavigation> {
                 index: _currentTab == "FEED" ? 0 : (_currentTab == "CONFESS" ? 1 : 2),
                 children: [
                   const FailureFeedScreen(),
-                  const Scaffold(backgroundColor: BrutalistTheme.darkBg, body: Center(child: Text('// INITIALIZE CONFESS TERMINAL INPUT', style: TextStyle(fontFamily: 'Monospace', color: BrutalistTheme.accentGreen)))),
+                  const ConfessScreen(),
                   const Scaffold(backgroundColor: BrutalistTheme.darkBg, body: Center(child: Text('// PROFILE CONSOLE INSTANCE', style: TextStyle(fontFamily: 'Monospace', color: Colors.white)))),
                 ],
               ),

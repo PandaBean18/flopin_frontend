@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'providers/failure_provider.dart';
+import 'providers/user_provider.dart';
 import 'screens/main_navigation.dart';
 import 'theme.dart';
 
 void main() {
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => FailureProvider()..fetchFeed(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (context) => FailureProvider()..fetchFeed()),
+        ChangeNotifierProvider(create: (context) => UserProvider()),
+      ],
       child: const FlopInApp(),
     ),
   );
