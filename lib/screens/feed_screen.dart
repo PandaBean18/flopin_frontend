@@ -1,3 +1,4 @@
+import 'package:flopin_app/models/sticker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/failure_provider.dart';
@@ -159,7 +160,7 @@ class _FailureCardState extends State<FailureCard> {
     try {
       final parsed = DateTime.parse(isoString);
       final diff = DateTime.now().difference(parsed);
-      if (diff.inHours < 1) return 'JUST NOW';
+      if (diff.inHours < 1) return '${diff.inMinutes}M AGO';
       return 'T-MINUS ${diff.inHours}H';
     } catch (_) {
       return 'T-MINUS 2H';
@@ -264,10 +265,7 @@ class _FailureCardState extends State<FailureCard> {
                   ),
                 ),
                 const SizedBox(height: 12),
-                Text(
-                  widget.post.story,
-                  style: const TextStyle(fontFamily: 'SansSerif', color: Colors.white, fontSize: 15, height: 1.45),
-                ),
+                _buildInlineStoryWithStickers(widget.post),
                 const SizedBox(height: 16),
                 
                 // Interactive Row Section Mapping click stream triggers
@@ -282,9 +280,9 @@ class _FailureCardState extends State<FailureCard> {
                       ),
                       const SizedBox(width: 8),
                       _buildReactionWidget(
-                        emoji: '😞', count: relatableCount, title: 'RELATABLE',
-                        isSelected: _selectedReactionType == 'RELATABLE',
-                        onTap: () => _handleReactionPress('RELATABLE', provider),
+                        emoji: '🍻', count: cheersCount, title: 'CHEERS',
+                        isSelected: _selectedReactionType == 'CHEERS',
+                        onTap: () => _handleReactionPress('CHEERS', provider),
                       ),
                       const SizedBox(width: 8),
                       _buildReactionWidget(
@@ -294,9 +292,9 @@ class _FailureCardState extends State<FailureCard> {
                       ),
                       const SizedBox(width: 8),
                       _buildReactionWidget(
-                        emoji: '🍻', count: cheersCount, title: 'CHEERS',
-                        isSelected: _selectedReactionType == 'CHEERS',
-                        onTap: () => _handleReactionPress('CHEERS', provider),
+                        emoji: '😞', count: relatableCount, title: 'RELATABLE',
+                        isSelected: _selectedReactionType == 'RELATABLE',
+                        onTap: () => _handleReactionPress('RELATABLE', provider),
                       ),
                     ],
                   ),
@@ -347,3 +345,85 @@ class _FailureCardState extends State<FailureCard> {
     );
   }
 }
+
+Widget _buildInlineStoryWithStickers(FailurePost post) {
+    final String text = post.story;
+    
+    // Quick shortcut checkout escape branch: if post has no stickers, render raw standard text
+    if (post.stickers.isEmpty) {
+      return Text(
+        text,
+        style: const TextStyle(fontFamily: 'SansSerif', color: Colors.white, fontSize: 15, height: 1.45),
+      );
+    }
+
+    List<InlineSpan> spans = [];
+    
+    // Regular Expression pattern matching text wrapped in double colons: e.g. :wave:
+    final RegExp regex = RegExp(r"(:[a-zA-Z0-9_-]+:)");
+    
+    // Split paragraph by regex occurrences to pinpoint target text index boundaries
+    int lastMatchEnd = 0;
+    
+    for (final Match match in regex.allMatches(text)) {
+      // 1. Append standard text segment that appeared before the emoji sticker match token
+      if (match.start > lastMatchEnd) {
+        spans.add(TextSpan(
+          text: text.substring(lastMatchEnd, match.start),
+          style: const TextStyle(fontFamily: 'SansSerif', color: Colors.white, fontSize: 15, height: 1.45),
+        ));
+      }
+
+      // 2. Map the caught string token identifier (e.g. ":wave:") back to our parsed backend sticker array
+      final String fullToken = match.group(0)!;
+      final String cleanName = fullToken.replaceAll(':', ''); // Leaves us with "wave"
+
+      // Check if this matched sticker token actually exists in the API's payload array
+      final Sticker? associatedSticker = post.stickers.firstWhere(
+        (s) => s.name.trim().toLowerCase() == cleanName.trim().toLowerCase(),
+        orElse: () => Sticker(id: '', name: '', url: ''),
+      );
+
+      if (associatedSticker != null && associatedSticker.url.isNotEmpty) {
+        // Drop the custom remote asset straight into the text paragraph alignment pipeline
+        spans.add(
+          WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4.0),
+              child: Image.network(
+                associatedSticker.url,
+                width: 20, // Perfectly proportional sizing constraint to match font scale heights
+                height: 20,
+                fit: BoxFit.contain,
+                errorBuilder: (context, error, stackTrace) => Text(
+                  fullToken, // Graceful raw text fallback variant if network asset drops packages
+                  style: const TextStyle(fontFamily: 'Monospace', color: Colors.amber, fontSize: 13),
+                ),
+              ),
+            ),
+          ),
+        );
+      } else {
+        // Fallback option: if token text has colons but wasn't sent in metadata array, display the raw token string
+        spans.add(TextSpan(
+          text: fullToken,
+          style: const TextStyle(fontFamily: 'SansSerif', color: Colors.white, fontSize: 15, height: 1.45),
+        ));
+      }
+
+      lastMatchEnd = match.end;
+    }
+
+    // 3. Append trailing characters remaining at the tail-end of the paragraph structure
+    if (lastMatchEnd < text.length) {
+      spans.add(TextSpan(
+        text: text.substring(lastMatchEnd),
+        style: const TextStyle(fontFamily: 'SansSerif', color: Colors.white, fontSize: 15, height: 1.45),
+      ));
+    }
+
+    return RichText(
+      text: TextSpan(children: spans),
+    );
+  }

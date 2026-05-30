@@ -1,4 +1,5 @@
 import 'package:flopin_app/screens/confess_screen.dart';
+import 'package:flopin_app/screens/profile_screen.dart';
 import 'package:flutter/material.dart';
 import 'feed_screen.dart';
 import '../theme.dart';
@@ -100,10 +101,10 @@ class _MainLayoutNavigationState extends State<MainLayoutNavigation> {
             Expanded(
               child: IndexedStack(
                 index: _currentTab == "FEED" ? 0 : (_currentTab == "CONFESS" ? 1 : 2),
-                children: [
-                  const FailureFeedScreen(),
-                  const ConfessScreen(),
-                  const Scaffold(backgroundColor: BrutalistTheme.darkBg, body: Center(child: Text('// PROFILE CONSOLE INSTANCE', style: TextStyle(fontFamily: 'Monospace', color: Colors.white)))),
+                children: const [
+                  FailureFeedScreen(),
+                  ConfessScreen(),
+                  ProfileScreen()
                 ],
               ),
             ),
