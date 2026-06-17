@@ -1,16 +1,2 @@
-# flopin_app
-
-A new Flutter project.
-
-## Getting Started
-
-This project is a starting point for a Flutter application.
-
-A few resources to get you started if this is your first Flutter project:
-
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
-
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+FlopIn is a professional social network built as a direct alternative to platforms like LinkedIn. Instead of celebrating promotions, polished resumes, and corporate achievements, FlopIn provides an open space for software engineers, startup founders, and tech professionals to document their professional failures, system crashes, dead side-projects, and career setbacks.
+The core philosophy of FlopIn is rooted in radical transparency, professional humility, and dark tech humor. By normalizing mistakes, the platform provides a community space to share lessons learned from failure and build a realistic network based on shared professional struggles.
