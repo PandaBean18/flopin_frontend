@@ -27,7 +27,6 @@ class AuthProvider extends ChangeNotifier {
   bool _isLoading = false;
   bool _hasCheckedSavedSession = false;
 
-  // Active getters
   bool get isAuthenticated => _accessToken != null;
   String? get accessToken => _accessToken;
   String? get refreshToken => _refreshToken;
@@ -36,7 +35,6 @@ class AuthProvider extends ChangeNotifier {
   bool get hasCheckedSavedSession => _hasCheckedSavedSession;
   String? get currentUserId => _currentUser?['id'];
 
-  /// Silent Startup Initialization Check: Reads encrypted storage blocks on boot
   Future<void> tryAutoLogin() async {
     try {
       final savedAccess = await _secureStorage.read(key: 'access_token');
@@ -46,7 +44,6 @@ class AuthProvider extends ChangeNotifier {
         _accessToken = savedAccess;
         _refreshToken = savedRefresh;
         
-        // Silently request a rotated token check sequence right on launch to verify validity
         final bool isValid = await rotateSessionTokens();
         if (!isValid) {
           forceLogout();
@@ -61,7 +58,6 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  /// POST /auth/signup
   Future<bool> signUp({
     required String username,
     required String email,
@@ -92,7 +88,6 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// POST /auth/login
   Future<bool> login({
     required String email,
     required String password,
@@ -124,12 +119,10 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // 1. Sign out of any cached local Google sessions to force an account picker pop-up every time
       if (await _googleSignIn.isSignedIn()) {
         await _googleSignIn.signOut();
       }
 
-      // 2. Open the system native sheet/overlay account selector interface
       final GoogleSignInAccount? googleAccount = await _googleSignIn.signIn();
       
       if (googleAccount == null) {
@@ -139,7 +132,6 @@ class AuthProvider extends ChangeNotifier {
         return false; // Graceful abort exit line
       }
 
-      // 3. Extract the security credentials authentication data container
       final GoogleSignInAuthentication googleAuth = await googleAccount.authentication;
       final String? idTokenStr = googleAuth.idToken;
 
@@ -149,7 +141,6 @@ class AuthProvider extends ChangeNotifier {
 
       debugPrint('[GOOGLE CRADLE] Local token extraction complete. Dispatching to FlopIn API node...');
       
-      // 4. Forward the id_token token stream to your backend POST /auth/google endpoint
       final bool success = await loginWithGoogle(idTokenStr);
       return success;
 
@@ -178,9 +169,7 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// Silent token rotation sequence
   Future<bool> rotateSessionTokens() async {
-    // Look up refreshed memory fallbacks or re-read directly from encrypted storage if memory dropped variables
     final tokenToUse = _refreshToken ?? await _secureStorage.read(key: 'refresh_token');
     if (tokenToUse == null) return false;
 
@@ -201,7 +190,6 @@ class AuthProvider extends ChangeNotifier {
     return false;
   }
 
-  /// DELETE /auth/logout
   Future<void> logOut() async {
     final tokenToClear = _refreshToken ?? await _secureStorage.read(key: 'refresh_token');
     if (tokenToClear != null) {
@@ -210,32 +198,27 @@ class AuthProvider extends ChangeNotifier {
           "refresh_token": tokenToClear
         });
       } catch (_) {
-        // Carry on—local state destruction must complete regardless of network packet status
       }
     }
     await forceLogout();
   }
 
-  /// Immediate state wiping and encrypted storage clearance
   Future<void> forceLogout() async {
     _accessToken = null;
     _refreshToken = null;
     _currentUser = null;
     
-    // Purges strings entirely from device hardware keyspace registers
     await _secureStorage.delete(key: 'access_token');
     await _secureStorage.delete(key: 'refresh_token');
     
     notifyListeners();
   }
 
-  /// Direct parallel streaming pipeline setting values on local memory fields and encrypted key blocks
   Future<void> _persistTokensAndUser(Map<String, dynamic> data) async {
     _accessToken = data['access_token'];
     _refreshToken = data['refresh_token'];
     _currentUser = data['user'];
 
-    // Save tokens securely to the encrypted device storage
     await _secureStorage.write(key: 'access_token', value: _accessToken);
     await _secureStorage.write(key: 'refresh_token', value: _refreshToken);
   }

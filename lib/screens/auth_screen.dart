@@ -56,13 +56,11 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
       );
     }
-    // Note: On success, RootSessionRouter rebuilds automatically—no manual routing pushes needed!
   }
 
   void _executeGoogleOneTap() async {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
     
-    // Trigger the dynamic unified flow method
     final bool success = await authProvider.triggerGoogleAuthenticationFlow();
 
     if (!success && mounted) {
@@ -87,7 +85,6 @@ class _AuthScreenState extends State<AuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Absolute Brand Logo Header Configuration Frame
               Row(
                 children: [
                   Container(
@@ -115,7 +112,6 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 36),
 
-              // Unified Brutalist Segmented Tab Selector Bar Matrix
               Row(
                 children: [
                   Expanded(
@@ -128,7 +124,6 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 24),
 
-              // Dynamic Credential Entry Form System View Block
               if (!_isLoginTab) ...[
                 _buildInputLabel('OPERATOR USERNAME'),
                 TextField(
@@ -157,7 +152,6 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 28),
 
-              // Execution Action Command Button
               GestureDetector(
                 onTap: _executeAuthAction,
                 child: Container(
@@ -183,7 +177,6 @@ class _AuthScreenState extends State<AuthScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Structural Grid Layout Divider Block
               Row(
                 children: [
                   Expanded(child: Container(height: 1.0, color: BrutalistTheme.borderColor)),

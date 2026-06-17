@@ -28,7 +28,6 @@ class ApiClient {
           if (isUnauthorized && isTokenExpired) {
             debugPrint('[INTERCEPTOR EVENT] Detected expired access token. Locking downstream lanes...');
             
-            // Execute the token rotation routine 
             final bool success = await authProvider.rotateSessionTokens();
 
             if (success) {
