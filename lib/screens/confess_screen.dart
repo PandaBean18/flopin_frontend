@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/failure_provider.dart';
 import '../theme.dart';
+import '../providers/user_provider.dart';
+import'../providers/auth_provider.dart';
 
 class ConfessScreen extends StatefulWidget {
   const ConfessScreen({super.key});
@@ -12,6 +14,8 @@ class ConfessScreen extends StatefulWidget {
 
 class _ConfessScreenState extends State<ConfessScreen> {
   final TextEditingController _storyController = TextEditingController();
+  final FocusNode _storyFocusNode = FocusNode();
+  bool _isStickerPanelOpen = false;
   int _selectedTagIndex = 0;
   int _currentLength = 0;
 
@@ -63,11 +67,11 @@ class _ConfessScreenState extends State<ConfessScreen> {
     if (_storyController.text.trim().isEmpty) return;
 
     // Active system user reference token parameters
-    const String activeUserId = "3a1f5f9e-dcf8-4c88-8e39-9c06e3719574"; 
+    final auth = Provider.of<AuthProvider>(context, listen: false);
     final String targetCategory = _categories[_selectedTagIndex]["key"]!;
 
     final bool success = await provider.createFailure(
-      userId: activeUserId,
+      userId: auth.currentUserId!,
       category: targetCategory,
       story: _storyController.text.trim(),
     );
@@ -84,10 +88,32 @@ class _ConfessScreenState extends State<ConfessScreen> {
     }
   }
 
+  void _insertStickerToken(String stickerName) {
+    final String token = ':$stickerName:';
+    final String currentText = _storyController.text;
+    final int cursorPosition = _storyController.selection.baseOffset;
+
+    if (cursorPosition < 0) {
+      _storyController.text = currentText + token;
+      _storyController.selection = TextSelection.fromPosition(
+        TextPosition(offset: _storyController.text.length),
+      );
+    } else {
+      final String prefix = currentText.substring(0, cursorPosition);
+      final String suffix = currentText.substring(cursorPosition);
+
+      _storyController.text = prefix + token + suffix;
+
+      _storyController.selection = TextSelection.fromPosition(
+        TextPosition(offset: cursorPosition + token.length),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<FailureProvider>(context, listen: false);
-
+    final auth = Provider.of<AuthProvider>(context, listen: false);
     return Scaffold(
       backgroundColor: BrutalistTheme.darkBg,
       body: SingleChildScrollView(
@@ -134,9 +160,9 @@ class _ConfessScreenState extends State<ConfessScreen> {
                 color: const Color(0xFF111114), // Muted surface tone showing inactive status
                 border: Border.all(color: BrutalistTheme.borderColor, width: 1.0),
               ),
-              child: const Text(
-                '@rndbn',
-                style: TextStyle(fontFamily: 'Monospace', color: BrutalistTheme.textSecondary, fontSize: 14, fontWeight: FontWeight.bold),
+              child:  Text(
+                '@${auth.currentUser!['username']}',
+                style: const TextStyle(fontFamily: 'Monospace', color: BrutalistTheme.textSecondary, fontSize: 14, fontWeight: FontWeight.bold),
               ),
             ),
             const SizedBox(height: 20),
@@ -191,7 +217,6 @@ class _ConfessScreenState extends State<ConfessScreen> {
             ),
             const SizedBox(height: 24),
 
-            // Disaster Narrative Text Entry Terminal System Area Context
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -212,27 +237,131 @@ class _ConfessScreenState extends State<ConfessScreen> {
               ],
             ),
             const SizedBox(height: 6),
-            TextField(
-              controller: _storyController,
-              maxLines: 6,
-              maxLength: 500,
-              style: const TextStyle(fontFamily: 'SansSerif', color: BrutalistTheme.textPrimary, fontSize: 14, height: 1.45),
-              buildCounter: (context, {required currentLength, required isFocused, maxLength}) => const SizedBox.shrink(), // Destroys generic material counter layout
-              decoration: const InputDecoration(
-                hintText: 'Describe exactly what went wrong in pristine detail here...',
-                hintStyle: TextStyle(fontFamily: 'SansSerif', color: BrutalistTheme.textSecondary, fontSize: 14),
-                filled: true,
-                fillColor: BrutalistTheme.cardBg,
-                enabledBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: BrutalistTheme.borderColor, width: 1.0),
-                  borderRadius: BorderRadius.zero,
+            Stack(
+              children: [
+                TextField(
+                  controller: _storyController,
+                  focusNode: _storyFocusNode,
+                  maxLines: 6,
+                  maxLength: 500,
+                  style: const TextStyle(fontFamily: 'SansSerif', color: BrutalistTheme.textPrimary, fontSize: 14, height: 1.45),
+                  buildCounter: (context, {required currentLength, required isFocused, maxLength}) => const SizedBox.shrink(),
+                  decoration: InputDecoration(
+                    hintText: 'Describe exactly what went wrong in pristine detail here...',
+                    hintStyle: const TextStyle(fontFamily: 'SansSerif', color: BrutalistTheme.textSecondary, fontSize: 14),
+                    filled: true,
+                    fillColor: BrutalistTheme.cardBg,
+                    // Defensive inner padding: giving 54.0px buffer on the RIGHT and TOP 
+                    // so your typing paragraphs don't overlay underneath your floating button.
+                    contentPadding: const EdgeInsets.only(left: 14.0, top: 44.0, bottom: 14.0, right: 54.0),
+                    enabledBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: BrutalistTheme.borderColor, width: 1.0),
+                      borderRadius: BorderRadius.zero,
+                    ),
+                    focusedBorder: const OutlineInputBorder(
+                      borderSide: BorderSide(color: BrutalistTheme.textPrimary, width: 1.5),
+                      borderRadius: BorderRadius.zero,
+                    ),
+                  ),
                 ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: BorderSide(color: BrutalistTheme.textPrimary, width: 1.5),
-                  borderRadius: BorderRadius.zero,
+                
+                // Positioned Utility Lock Box matching the TOP-RIGHT canvas coordinates
+                Positioned(
+                  right: 8.0,
+                  top: 8.0, // MOVED: Changed from bottom to top anchor
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        _isStickerPanelOpen = !_isStickerPanelOpen;
+                        if (_isStickerPanelOpen) {
+                          FocusScope.of(context).unfocus(); // Dismiss soft keyboard cleanly
+                        } else {
+                          _storyFocusNode.requestFocus(); // Restore text input lane focus
+                        }
+                      });
+                    },
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: _isStickerPanelOpen ? Colors.white : const Color(0xFF1B1B1F),
+                        border: Border.all(
+                          color: _isStickerPanelOpen ? Colors.white : BrutalistTheme.borderColor, 
+                          width: 1.0
+                        ),
+                        borderRadius: BorderRadius.circular(2.0),
+                      ),
+                      child: Center(
+                        child: Icon(
+                          _isStickerPanelOpen ? Icons.keyboard_hide : Icons.sticky_note_2_outlined,
+                          color: _isStickerPanelOpen ? Colors.black : Colors.white70,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
+
+            // Conditionally mount the live local unlocked asset array picker block
+            if (_isStickerPanelOpen) ...[
+              const SizedBox(height: 12),
+              Consumer<UserProvider>(
+                builder: (context, userProvider, child) {
+                  final stickers = userProvider.profileUser?.availableStickers ?? [];
+                  
+                  return Container(
+                    width: double.infinity,
+                    height: 160, // Sized perfectly to mock standard device soft keyboard dimensions
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF0C0C0E),
+                      border: Border.all(color: BrutalistTheme.borderColor, width: 1.0),
+                    ),
+                    padding: const EdgeInsets.all(12.0),
+                    child: stickers.isEmpty
+                        ? const Center(
+                            child: Text('// NO ASSETS EXTRACTED FROM NODE PROFILE', 
+                              style: TextStyle(fontFamily: 'Monospace', color: BrutalistTheme.textSecondary, fontSize: 11)))
+                        : GridView.builder(
+                            physics: const BouncingScrollPhysics(),
+                            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 4,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                              childAspectRatio: 1.0,
+                            ),
+                            itemCount: stickers.length,
+                            itemBuilder: (context, index) {
+                              final sticker = stickers[index];
+                              return GestureDetector(
+                                onTapDown: (_) {
+                                  // Lock text field focus persistently 
+                                  _storyFocusNode.requestFocus();
+                                  _insertStickerToken(sticker.name);
+                                },
+                                child: Container(
+                                  decoration: BoxDecoration(
+                                    color: BrutalistTheme.cardBg,
+                                    border: Border.all(color: BrutalistTheme.borderColor, width: 1.0),
+                                  ),
+                                  padding: const EdgeInsets.all(6.0),
+                                  child: Image.network(
+                                    sticker.url,
+                                    fit: BoxFit.contain,
+                                    errorBuilder: (c, e, s) => Center(
+                                      child: Text(':${sticker.name}:', 
+                                        style: const TextStyle(fontFamily: 'Monospace', fontSize: 9, color: Colors.amber)),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  );
+                },
+              ),
+            ],
             const SizedBox(height: 24),
 
             // Execution Submit Dispatch Core Layer Button Command
@@ -265,3 +394,4 @@ class _ConfessScreenState extends State<ConfessScreen> {
     );
   }
 }
+

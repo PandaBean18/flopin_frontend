@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../models/failure_post.dart';
+import '../services/api_client.dart';
 
 class FailureProvider extends ChangeNotifier {
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: 'http://10.0.2.2:3000/api/v1', 
-    connectTimeout: const Duration(seconds: 5),
-    receiveTimeout: const Duration(seconds: 3),
-    headers: {'Content-Type': 'application/json'},
-  ));
+  late final ApiClient _apiClient;
+  void updateClient(ApiClient client) => _apiClient = client;
 
   List<FailurePost> _feedPosts = [];
   bool _isLoading = false;
@@ -21,7 +18,7 @@ class FailureProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _dio.get('/posts');
+      final response = await _apiClient.dio.get('/posts');
       if (response.statusCode == 200) {
         List<dynamic> rawList = response.data;
         _feedPosts = rawList.map((json) => FailurePost.fromJson(json)).toList();
@@ -48,7 +45,7 @@ class FailureProvider extends ChangeNotifier {
         }
       };
 
-      final response = await _dio.post('/posts', data: payload);
+      final response = await _apiClient.dio.post('/posts', data: payload);
 
       if (response.statusCode == 201) {
         final newPost = FailurePost.fromJson(response.data);
@@ -79,7 +76,7 @@ class FailureProvider extends ChangeNotifier {
         }
       };
 
-      await _dio.post('/posts/$postId/reactions', data: payload);
+      await _apiClient.dio.post('/posts/$postId/reactions', data: payload);
 
     } on DioException catch (e) {
       debugPrint('[API REACTION ERROR] Already reacted or validation failed: $e');

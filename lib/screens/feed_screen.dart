@@ -2,6 +2,7 @@ import 'package:flopin_app/models/sticker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/failure_provider.dart';
+import '../providers/auth_provider.dart';
 import '../models/failure_post.dart';
 import '../theme.dart';
 
@@ -169,8 +170,7 @@ class _FailureCardState extends State<FailureCard> {
 
   // Intercepts click streams to handle client-side metric increment/decrement math
   void _handleReactionPress(String type, FailureProvider provider) {
-    final String currentUserId = "3a1f5f9e-dcf8-4c88-8e39-9c06e3719574"; // Your hardcoded session UUID
-
+    final auth = Provider.of<AuthProvider>(context, listen: false);
     setState(() {
       if (_selectedReactionType == type) {
         // Condition 3: Clicked the active selector again -> Untoggle it entirely
@@ -184,7 +184,7 @@ class _FailureCardState extends State<FailureCard> {
     // Condition 1: Asynchronously dispatch telemetry parameters back to Rails endpoint
     provider.submitReaction(
       postId: widget.post.id,
-      userId: currentUserId,
+      userId: auth.currentUserId!,
       reactionType: type.toLowerCase(), // Normalizes down to 'fails', 'dead', etc.
     );
   }
@@ -231,11 +231,27 @@ class _FailureCardState extends State<FailureCard> {
                           height: 24,
                           decoration: BoxDecoration(
                             color: Colors.white.withOpacity(0.1),
-                            border: Border.all(color: Colors.white.withOpacity(0.2), width: 1.0),
+                            border: Border.all(
+                              color: widget.post.user?.profilePictureUrl != null && widget.post.user!.profilePictureUrl!.isNotEmpty
+                                  ? BrutalistTheme.accentRed // Highlights active authors with a red boundary frame
+                                  : Colors.white.withOpacity(0.2), 
+                              width: 1.0
+                            ),
                           ),
-                          child: const Center(
-                            child: Text('>_', style: TextStyle(fontFamily: 'Monospace', color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
-                          ),
+                          child: widget.post.user?.profilePictureUrl != null && widget.post.user!.profilePictureUrl!.isNotEmpty
+                              ? ClipRRect(
+                                  borderRadius: BorderRadius.zero, // Maintains sharp brutalist corners
+                                  child: Image.network(
+                                    widget.post.user!.profilePictureUrl!,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => const Center(
+                                      child: Text('>_', style: TextStyle(fontFamily: 'Monospace', color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
+                                    ),
+                                  ),
+                                )
+                              : const Center(
+                                  child: Text('U', style: TextStyle(fontFamily: 'Monospace', color: BrutalistTheme.accentRed, fontSize: 11, fontWeight: FontWeight.bold)),
+                                ),
                         ),
                         const SizedBox(width: 8),
                         Text(

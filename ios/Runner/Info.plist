@@ -45,5 +45,22 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>FlopIn requires access to your photo library so you can select and upload custom stickers and profile avatars.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>FlopIn requires access to your camera if you wish to take real-time photos for custom asset logs.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>FlopIn requires microphone access if capturing media containing audio streams.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.131403805408-8jojckpeqro5u9gor2rhbuas921dv5fp</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:dio/dio.dart';
 import '../models/app_user.dart';
+import '../services/api_client.dart';
 
 class UserProvider extends ChangeNotifier {
-  final Dio _dio = Dio(BaseOptions(
-    baseUrl: 'http://10.0.2.2:3000/api/v1', 
-    connectTimeout: const Duration(seconds: 5),
-    receiveTimeout: const Duration(seconds: 3),
-    headers: {'Content-Type': 'application/json'},
-  ));
+  late final ApiClient _apiClient;
+  void updateClient(ApiClient client) => _apiClient = client;
 
   AppUser? _profileUser;
   bool _isLoading = false;
@@ -21,7 +18,7 @@ class UserProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final response = await _dio.get('/users/$userId');
+      final response = await _apiClient.dio.get('/users/$userId');
 
       if (response.statusCode == 200) {
         _profileUser = AppUser.fromJson(response.data);
